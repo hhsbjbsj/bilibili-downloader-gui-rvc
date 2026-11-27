@@ -13,6 +13,7 @@ import { HistoryContent } from '@/pages/history'
 import { PopularContent } from '@/pages/popular'
 import { ResolutionContent } from '@/pages/resolution'
 import { RotationContent } from '@/pages/rotation'
+import { RvcWorkbenchContent } from '@/pages/rvc-workbench'
 import { SearchContent } from '@/pages/search'
 import { SettingsContent } from '@/pages/settings'
 import { TrimContent } from '@/pages/trim'
@@ -21,6 +22,7 @@ import { WatchHistoryContent } from '@/pages/watch-history'
 import type { LucideIcon } from 'lucide-react'
 import {
   Archive,
+  AudioLines,
   Combine,
   Download as DownloadIcon,
   Eye,
@@ -133,6 +135,14 @@ export const PAGE_DEFS: readonly PageDef[] = [
     icon: Eye,
     groupId: 'find',
     requiresAuth: true,
+  },
+  {
+    routes: [{ path: '/rvc-workbench', Component: RvcWorkbenchContent }],
+    labelKey: 'nav.rvcWorkbench',
+    ariaKey: 'nav.aria.rvcWorkbench',
+    icon: AudioLines,
+    groupId: 'tool',
+    testId: 'nav-rvc-workbench',
   },
   {
     routes: [{ path: '/trim', Component: TrimContent }],

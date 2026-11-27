@@ -3,6 +3,7 @@ import historyReducer from '@/features/history/model/historySlice'
 import initReducer from '@/features/init/model/initSlice'
 import loginReducer from '@/features/login/model/loginSlice'
 import { popularFeedReducer } from '@/features/popular'
+import rvcBridgeReducer from '@/features/rvc-workbench/model/rvcBridgeSlice'
 import devReducer from '@/features/settings/devSlice'
 import settingReducer from '@/features/settings/settingsSlice'
 import { sidebarReducer } from '@/features/sidebar'
@@ -40,6 +41,7 @@ export const store = configureStore({
     popularFeed: popularFeedReducer,
     progress: progressReducer,
     queue: queueReducer,
+    rvcBridge: rvcBridgeReducer,
     settings: settingReducer,
     sidebar: sidebarReducer,
     updater: updaterReducer,

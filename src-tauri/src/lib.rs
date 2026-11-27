@@ -63,6 +63,7 @@ pub mod emits;
 pub mod handlers;
 pub mod menu;
 pub mod models;
+pub mod rvc;
 pub mod store;
 pub mod utils;
 pub mod window;
@@ -256,9 +257,24 @@ pub fn run() {
             window::finish_splash,
             init::initialize,
             init::get_init_result,
+            rvc::rvc_probe_local_files,
+            rvc::rvc_default_output_dir,
+            rvc::rvc_scan_local_folder,
+            rvc::rvc_parse_bilibili_batch,
+            rvc::rvc_run_pipeline,
+            rvc::rvc_cancel_pipeline,
+            rvc::rvc_check_disk_space,
+            rvc::rvc_prepare_audio_preview,
+            rvc::rvc_save_session,
+            rvc::rvc_load_session,
+            rvc::rvc_clear_session,
             #[cfg(debug_assertions)]
             set_simulate_logout,
         ])
+        .register_uri_scheme_protocol("rvc-audio", |ctx, request| {
+            let state = ctx.app_handle().state::<rvc::RvcWorkbenchState>();
+            rvc::preview::handle_rvc_audio_protocol(&state.preview_registry, request)
+        })
         // Use `_app` because `app` causes build failure outside dev environment
         .setup(|app| {
             // Register debug-only plugins
@@ -471,6 +487,9 @@ pub fn run() {
 
             // Initialize cookie cache
             app.manage(CookieCache::default());
+
+            // Initialize RVC Audio Material Workbench state (active runs + audio preview allowlist)
+            app.manage(rvc::RvcWorkbenchState::new());
 
             // Initialize shared HTTP client for parallel segment downloads
             // Why: a single reqwest::Client is shared across all downloads so

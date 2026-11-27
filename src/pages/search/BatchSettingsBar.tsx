@@ -13,6 +13,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { Switch } from '@/components/ui/switch'
+import { setAutoImportDownloads } from '@/features/rvc-workbench/model/rvcBridgeSlice'
 import { openDirectoryDialog } from '@/features/settings/lib/directoryDialog'
 import { useSettings } from '@/features/settings/useSettings'
 import { PARTS_PER_PAGE, useVideoInfo } from '@/features/video'
@@ -148,8 +150,16 @@ export function BatchSettingsBar({ currentPage }: { currentPage: number }) {
   // batch > part default). Changing them never writes to parts — which is
   // why the triggers stay enabled with zero parts selected.
   const batch = useSelector((state: RootState) => state.input.batchSettings)
+  const audioOnly = Boolean(batch.audioOnly)
+  const autoImportDownloads = useSelector(
+    (state: RootState) => state.rvcBridge?.autoImportDownloads ?? true,
+  )
   const targetVideo = batch.videoQuality ? Number(batch.videoQuality) : null
   const targetAudio = batch.audioQuality ? Number(batch.audioQuality) : null
+  const applyAudioOnly = useCallback(
+    (next: boolean) => dispatch(setBatchSettings({ audioOnly: next })),
+    [dispatch],
+  )
   const applyVideo = useCallback(
     (id: number) =>
       dispatch(
@@ -329,10 +339,49 @@ export function BatchSettingsBar({ currentPage }: { currentPage: number }) {
         </div>
       </div>
       <div className="flex flex-wrap gap-x-5 gap-y-2.5 border-t px-4 py-2.5">
+        {/* Download type toggle: Video (MP4) vs Audio Only (M4A/FLAC) */}
+        <div className="flex flex-col">
+          <span className="text-muted-foreground mb-1 text-[11px] font-semibold">
+            {t('rvc.handoff.downloadType')}
+          </span>
+          <div className="bg-muted/60 inline-flex h-10 items-center rounded-lg border p-1 text-xs">
+            <button
+              type="button"
+              data-testid="batch-mode-video"
+              onClick={() => applyAudioOnly(false)}
+              className={cn(
+                'rounded-md px-2.5 py-1 font-medium transition-colors',
+                !audioOnly
+                  ? 'bg-background text-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {t('rvc.handoff.modeVideo')}
+            </button>
+            <button
+              type="button"
+              data-testid="batch-mode-audio"
+              onClick={() => applyAudioOnly(true)}
+              className={cn(
+                'rounded-md px-2.5 py-1 font-medium transition-colors',
+                audioOnly
+                  ? 'bg-brand-strong text-brand-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {t('rvc.handoff.modeAudioOnly')}
+            </button>
+          </div>
+        </div>
         <BatchDropdown
           label={t('video.quality_label')}
+          disabled={audioOnly}
           value={
-            targetVideo != null ? label(targetVideo) : t('search.quality_auto')
+            audioOnly
+              ? t('rvc.handoff.audioOnlySkipped')
+              : targetVideo != null
+                ? label(targetVideo)
+                : t('search.quality_auto')
           }
           options={[
             { id: QUALITY_AUTO, label: t('search.quality_auto') },
@@ -385,6 +434,7 @@ export function BatchSettingsBar({ currentPage }: { currentPage: number }) {
           </span>
           <DropdownMenu>
             <DropdownMenuTrigger
+              disabled={audioOnly}
               aria-label={t('video.subtitle')}
               data-testid="batch-subtitle-trigger"
               className="bg-card hover:bg-muted data-[state=open]:border-brand-strong/40 inline-flex h-10 items-center justify-between gap-2 rounded-lg border px-3 text-[13px] font-semibold disabled:opacity-50"
@@ -584,6 +634,25 @@ export function BatchSettingsBar({ currentPage }: { currentPage: number }) {
               </button>
             )}
           </div>
+        </div>
+        {/* Auto-import completed downloads into RVC Audio Material Workbench */}
+        <div className="flex flex-col">
+          <span className="text-muted-foreground mb-1 text-[11px] font-semibold">
+            {t('rvc.handoff.autoImportLabel')}
+          </span>
+          <label className="bg-card inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-medium">
+            <Switch
+              checked={autoImportDownloads}
+              onCheckedChange={(checked) =>
+                dispatch(setAutoImportDownloads(checked))
+              }
+            />
+            <span>
+              {autoImportDownloads
+                ? t('rvc.handoff.autoImportOn')
+                : t('rvc.handoff.autoImportOff')}
+            </span>
+          </label>
         </div>
       </div>
     </div>

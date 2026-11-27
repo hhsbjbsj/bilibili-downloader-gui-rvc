@@ -161,6 +161,11 @@ pub struct DownloadOptions {
     /// temporary override; settings themselves are never written).
     #[serde(default)]
     pub output_dir: Option<String>,
+    /// When true, download ONLY the standalone audio track (`.m4a` / `.flac`)
+    /// without downloading the video stream (falls back to lossless audio extraction
+    /// only when legacy `durl` muxed streams have no separate DASH audio track).
+    #[serde(default)]
+    pub audio_only: bool,
 }
 
 use crate::constants::{API_BASE, PLAYURL_FNVAL, PLAYURL_QN, REFERER};
@@ -233,11 +238,11 @@ pub fn build_client() -> Result<Client, String> {
 /// messages; only `ERR::` codes are mapped by the frontend).
 #[derive(Clone)]
 pub(crate) struct BiliApi {
-    http: Client,
+    pub(crate) http: Client,
     /// API origin, e.g. "https://api.bilibili.com" (wiremock URL in tests)
-    base: String,
+    pub(crate) base: String,
     /// Pre-built Cookie header value; empty when logged out
-    cookie_header: String,
+    pub(crate) cookie_header: String,
 }
 
 /// Resolves the BiliApi origin: E2E runs may override it via the
@@ -771,6 +776,19 @@ async fn download_video_impl(app: &AppHandle, options: &DownloadOptions) -> Resu
     };
     let lib_path = get_lib_path(app);
 
+    if options.audio_only {
+        return download_audio_only_impl(
+            app,
+            options,
+            &api,
+            &lib_path,
+            &output_path,
+            segment_concurrency,
+            codec_priority,
+        )
+        .await;
+    }
+
     let download_id = options.download_id.clone();
     let duration_ms = (options.duration_seconds * 1000) as u64;
     download_video_impl_with(
@@ -807,6 +825,239 @@ async fn download_video_impl(app: &AppHandle, options: &DownloadOptions) -> Resu
         },
     )
     .await
+}
+
+/// Downloads ONLY the standalone audio track (`.m4a` / `.flac`) for the URL-fetch flow
+/// when `DownloadOptions::audio_only` is true.
+///
+/// Reuses the exact same cancellation registry, playurl negotiation, CDN mirror fallback,
+/// multi-process output reservation, and progress events as `download_video_impl_with`,
+/// while skipping video stream downloads completely and fast-remuxing `.m4s` into a
+/// standard seekable `.m4a` / `.flac` container via `-c:a copy`.
+async fn download_audio_only_impl(
+    app: &AppHandle,
+    options: &DownloadOptions,
+    api: &BiliApi,
+    lib_path: &Path,
+    mp4_base_output_path: &Path,
+    segment_concurrency: usize,
+    codec_priority: crate::utils::codec::VideoCodecPriority,
+) -> Result<String, String> {
+    use crate::emits::Emits;
+    use crate::handlers::concurrency::DOWNLOAD_CANCEL_REGISTRY;
+
+    if DOWNLOAD_CANCEL_REGISTRY.is_cancelled(&options.download_id) {
+        DOWNLOAD_CANCEL_REGISTRY.clear_cancelled(&options.download_id);
+        return Err("ERR::CANCELLED".to_string());
+    }
+
+    let (cancel_token, _cancel_token_guard) =
+        DOWNLOAD_CANCEL_REGISTRY.register(&options.download_id);
+    let host_health = Arc::new(crate::utils::cdn_selector::HostHealth::new());
+    let cookie_header = api.cookie_header.as_str();
+    let ffmpeg_path = crate::utils::paths::get_ffmpeg_path(app);
+
+    // Fetch playurl manifest (regular or bangumi)
+    let details = if let Some(ep_id) = options.ep_id {
+        let player_result = fetch_bangumi_player_result(api, ep_id, options.cid).await?;
+        if player_result.dash.is_some() {
+            bangumi_player_result_to_xplayer(player_result)?
+        } else {
+            return Err("ERR::NO_STREAM".to_string());
+        }
+    } else {
+        fetch_video_details(api, &options.bvid, options.cid).await?
+    };
+
+    let data = details.data.ok_or_else(|| {
+        format!(
+            "XPlayerApi error (code {}): {} - no data field",
+            details.code, details.message
+        )
+    })?;
+
+    // Priority 1: Standalone DASH audio track (never downloads video stream)
+    if let Some(dash_data) = data.dash {
+        let selectable_audio = dash_data.selectable_audio();
+        if selectable_audio.is_empty() {
+            return Err("ERR::RVC_NO_AUDIO_TRACK".to_string());
+        }
+
+        let manifest_urls: Vec<String> = selectable_audio
+            .iter()
+            .flat_map(|s| {
+                let mut v = vec![s.base_url.clone()];
+                v.extend(s.backup_urls.clone().unwrap_or_default());
+                v
+            })
+            .collect();
+        host_health.seed_mirrors_from_urls(&manifest_urls);
+
+        let target_audio_quality = options
+            .audio_quality
+            .unwrap_or_else(|| best_audio_quality_id(&selectable_audio).unwrap_or(30280));
+        let (audio_url, audio_backup_urls, raw_audio_fallback) =
+            select_stream_url(&selectable_audio, Some(target_audio_quality))?;
+        let resolved_audio_quality = selectable_audio
+            .iter()
+            .find(|a| a.base_url == audio_url)
+            .map(|a| a.id);
+
+        let page = options.page.unwrap_or(1);
+        app.emit(
+            "download-quality-resolved",
+            QualityResolvedPayload {
+                download_id: options.download_id.clone(),
+                page,
+                video_quality: 0,
+                video_quality_fallback: false,
+                video_codecid: CODECID_AVC,
+                video_codec_fallback: false,
+                audio_quality: resolved_audio_quality,
+                audio_quality_fallback: options.audio_quality.is_some() && raw_audio_fallback,
+                audio_absent: false,
+                is_preview: None,
+            },
+        )
+        .ok();
+
+        let ext = if resolved_audio_quality == Some(30251) {
+            "flac"
+        } else {
+            "m4a"
+        };
+        let audio_output_path = mp4_base_output_path.with_extension(ext);
+        let reservation = reserve_output_path(&audio_output_path)?;
+
+        if let Some(asize) = head_content_length(&audio_url, Some(cookie_header)).await {
+            ensure_free_space(reservation.reserved_path(), asize + 5 * 1024 * 1024)?;
+        }
+
+        let temp_audio_path = lib_path.join(format!("temp_audio_{}.m4s", options.download_id));
+        let _temp_locks = lock_temp_paths(&[&temp_audio_path]);
+
+        let audio_refetch_ctx = AudioRefetchCtx {
+            api: api.clone(),
+            bvid: options.bvid.clone(),
+            cid: options.cid,
+            ep_id: options.ep_id,
+            audio_quality: resolved_audio_quality,
+        };
+
+        let dl_res = download_audio_with_fallback(
+            app,
+            codec_priority,
+            segment_concurrency,
+            &options.download_id,
+            audio_url,
+            audio_backup_urls,
+            temp_audio_path.clone(),
+            Some(cookie_header.to_string()),
+            &selectable_audio,
+            &audio_refetch_ctx,
+            host_health,
+        )
+        .await;
+
+        if let Err(err) = dl_res {
+            let _ = fs::remove_file(&temp_audio_path);
+            let _ = fs::remove_file(progress_sidecar_path(&temp_audio_path));
+            return Err(err);
+        }
+
+        // Fast lossless remux from DASH .m4s into a standard seekable .m4a / .flac container
+        let mut remux_args = vec![
+            "-hide_banner".to_string(),
+            "-i".to_string(),
+            temp_audio_path.to_string_lossy().into_owned(),
+            "-vn".to_string(),
+            "-c:a".to_string(),
+            "copy".to_string(),
+        ];
+        if ext == "m4a" {
+            remux_args.push("-movflags".to_string());
+            remux_args.push("+faststart".to_string());
+        }
+        remux_args.push("-y".to_string());
+        remux_args.push(reservation.reserved_path().to_string_lossy().into_owned());
+
+        let remux_res = crate::rvc::audio_ops::run_ffmpeg_cancellable(
+            &ffmpeg_path,
+            &remux_args,
+            None,
+            &cancel_token,
+            |_, _| {},
+        )
+        .await;
+
+        if let Err(err) = remux_res {
+            if err == "ERR::CANCELLED" {
+                let _ = fs::remove_file(&temp_audio_path);
+                return Err(err);
+            }
+            // Fallback: move raw audio bytes directly if container copy failed
+            fs::copy(&temp_audio_path, reservation.reserved_path())
+                .map_err(|e| format!("ERR::MERGE_FAILED: {e}"))?;
+        }
+
+        let _ = fs::remove_file(&temp_audio_path);
+        let _ = fs::remove_file(progress_sidecar_path(&temp_audio_path));
+
+        let final_path = reservation.complete()?;
+        let final_size = fs::metadata(&final_path).map(|m| m.len()).unwrap_or(0);
+        let completion_emit =
+            Emits::new(app.clone(), options.download_id.clone(), Some(final_size));
+        completion_emit.complete().await;
+        return Ok(final_path.to_string_lossy().into_owned());
+    }
+
+    // Priority 2: Legacy durl fallback — download muxed video to temp, extract audio losslessly
+    let durl_seg = data
+        .durl
+        .as_ref()
+        .and_then(|v| v.first())
+        .ok_or_else(|| "ERR::NO_STREAM".to_string())?;
+    let temp_video = lib_path.join(format!("temp_durl_{}.mp4", options.download_id));
+    let _temp_locks = lock_temp_paths(&[&temp_video]);
+    download_url(
+        app,
+        durl_seg.url.clone(),
+        durl_seg.backup_url.clone(),
+        temp_video.clone(),
+        Some(cookie_header.to_string()),
+        true,
+        Some(options.download_id.clone()),
+        Some("audio"),
+        false,
+        segment_concurrency,
+        host_health,
+    )
+    .await
+    .map_err(|e| format!("ERR::NETWORK::{e}"))?;
+
+    let out_dir = mp4_base_output_path
+        .parent()
+        .unwrap_or_else(|| Path::new("."));
+    let stem = mp4_base_output_path
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "audio".to_string());
+    let extracted = crate::rvc::audio_ops::extract_audio_lossless(
+        &ffmpeg_path,
+        &temp_video,
+        out_dir,
+        &stem,
+        0,
+        &cancel_token,
+        |_| {},
+    )
+    .await;
+    let _ = fs::remove_file(&temp_video);
+    let final_path = extracted?;
+    let final_size = fs::metadata(&final_path).map(|m| m.len()).unwrap_or(0);
+    let completion_emit = Emits::new(app.clone(), options.download_id.clone(), Some(final_size));
+    completion_emit.complete().await;
+    Ok(final_path.to_string_lossy().into_owned())
 }
 
 /// Future returned by an injected merge fn. Boxed because the merge borrows
@@ -2523,6 +2774,7 @@ mod tests {
             subtitle: None,
             ep_id,
             output_dir: None,
+            audio_only: false,
         }
     }
 
@@ -5649,7 +5901,7 @@ async fn fetch_user_info_with(api: &BiliApi) -> Result<User, String> {
 /// # Returns
 ///
 /// Returns the Cookie header string (empty string if no matching cookies).
-fn build_cookie_header(cookies: &[CookieEntry]) -> String {
+pub(crate) fn build_cookie_header(cookies: &[CookieEntry]) -> String {
     cookies
         .iter()
         .filter(|c| c.host.ends_with("bilibili.com"))
@@ -5964,7 +6216,7 @@ fn audio_quality_rank(id: i32) -> i32 {
 /// Best-effort audio quality id for downloads without an explicit pick:
 /// highest by quality rank (NOT numeric id — see `audio_quality_rank`),
 /// with the numeric id as a deterministic tie-break.
-fn best_audio_quality_id(streams: &[XPlayerApiResponseVideo]) -> Option<i32> {
+pub(crate) fn best_audio_quality_id(streams: &[XPlayerApiResponseVideo]) -> Option<i32> {
     streams
         .iter()
         .max_by_key(|a| (audio_quality_rank(a.id), a.id))
@@ -6248,7 +6500,7 @@ pub(crate) async fn fetch_wbi_view(
 /// - WBI signature generation fails
 /// - Network request fails
 /// - API returns non-zero code
-async fn fetch_video_details(
+pub(crate) async fn fetch_video_details(
     api: &BiliApi,
     bvid: &str,
     cid: i64,

@@ -1,5 +1,10 @@
+import { useAppDispatch } from '@/app/store'
+import { enqueueBiliItems } from '@/features/rvc-workbench/model/rvcBridgeSlice'
+import type { BiliSourceItem } from '@/features/rvc-workbench/types'
+import { useVideoInfo } from '@/features/video'
 import { formatDuration } from '@/features/video-search/lib/formatDuration'
 import DownloadButton from '@/features/video/ui/DownloadButton'
+import { Button } from '@/shared/ui/button'
 import {
   Pagination,
   PaginationContent,
@@ -9,7 +14,10 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '@/shared/ui/pagination'
+import { toast } from '@/shared/ui/toast'
+import { AudioLines } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
 
 /**
  * Generates pagination items, capped at 5 visible slots (numbers and
@@ -75,7 +83,58 @@ export function DownloadDock({
   totalSeconds: number
 }) {
   const { t } = useTranslation()
+  const dispatch = useAppDispatch()
+  const navigate = useNavigate()
+  const { video, input } = useVideoInfo()
   const hasSelection = selectedCount > 0
+
+  const handleSendToWorkbench = () => {
+    const selected: BiliSourceItem[] = []
+    const totalPagesCount = video.parts.length
+    input.partInputs.forEach((pi, idx) => {
+      if (!pi.selected) return
+      const partMeta = video.parts[idx]
+      const cid = pi.cid || partMeta?.cid || 0
+      const bvid = video.bvid
+      if (!bvid) return
+      const partName = partMeta?.part || pi.title
+      const displayTitle =
+        pi.title.trim() ||
+        (totalPagesCount > 1
+          ? `${video.title} - P${pi.page} ${partName}`
+          : video.title)
+      selected.push({
+        key: `${bvid}:${cid}`,
+        bvid,
+        cid,
+        epId: partMeta?.epId ?? video.epId ?? null,
+        page: pi.page,
+        totalPages: totalPagesCount,
+        title: video.title,
+        partTitle: partName,
+        displayTitle,
+        coverUrl: pi.thumbnailUrl || partMeta?.thumbnail?.url || '',
+        durationSec: pi.duration || partMeta?.duration || 0,
+        sourceKind:
+          video.contentType === 'bangumi'
+            ? 'bangumi'
+            : totalPagesCount > 1
+              ? 'multiPart'
+              : 'video',
+        collectionTitle: totalPagesCount > 1 ? video.title : null,
+        author: video.ownerName ?? null,
+        originalIndex: idx,
+        canonicalUrl:
+          totalPagesCount > 1
+            ? `https://www.bilibili.com/video/${bvid}?p=${pi.page}`
+            : `https://www.bilibili.com/video/${bvid}`,
+      })
+    })
+    if (selected.length === 0) return
+    dispatch(enqueueBiliItems(selected))
+    toast.success(t('rvc.handoff.sentToWorkbench', { count: selected.length }))
+    navigate('/rvc-workbench')
+  }
 
   return (
     <div
@@ -151,7 +210,17 @@ export function DownloadDock({
           slide the CTA into the empty center column (see the single-page
           dock spec in src/pages/search/index.test.tsx) */}
       {hasSelection && (
-        <div className="col-start-3 flex justify-end">
+        <div className="col-start-3 flex items-center justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleSendToWorkbench}
+            className="h-10 gap-1.5 rounded-lg px-3 text-xs font-medium"
+          >
+            <AudioLines className="size-4" />
+            <span>{t('rvc.handoff.sendToWorkbench')}</span>
+          </Button>
           <DownloadButton />
         </div>
       )}

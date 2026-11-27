@@ -102,6 +102,8 @@ export type DownloadPartPayload = {
    * override). Null keeps the settings' dl_output_path.
    */
   outputDir?: string | null
+  /** When true, downloads ONLY the standalone audio track (`.m4a` / `.flac`). */
+  audioOnly?: boolean
 }
 
 /**

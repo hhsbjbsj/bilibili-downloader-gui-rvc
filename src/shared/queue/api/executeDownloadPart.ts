@@ -46,6 +46,7 @@ export const executeDownloadPart: PartExecutor = async (payload, ids) => {
       // Batch-settings temporary override; null keeps the settings'
       // dl_output_path.
       outputDir: payload.outputDir ?? null,
+      ...(payload.audioOnly ? { audioOnly: true } : {}),
     },
   })
   logger.info(

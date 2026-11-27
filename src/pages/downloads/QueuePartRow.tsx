@@ -1,5 +1,6 @@
 import { useAppDispatch } from '@/app/store'
 import { IconButton } from '@/components/animate-ui/components/buttons/icon'
+import { enqueueLocalPaths } from '@/features/rvc-workbench/model/rvcBridgeSlice'
 import {
   AUDIO_QUALITIES_MAP,
   VIDEO_QUALITIES_MAP,
@@ -19,10 +20,12 @@ import type { QueuePartRow } from '@/shared/queue'
 import { cancelDownload } from '@/shared/queue'
 import { Button } from '@/shared/ui/button'
 import { ThumbImage } from '@/shared/ui/ThumbImage'
+import { toast } from '@/shared/ui/toast'
 import { invoke } from '@tauri-apps/api/core'
 import { AudioLines, Clapperboard, FilePlay, FolderOpen } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
 
 /** Status badge carried by each part row (E2E anchor via data-status). */
 export function QueueStatusBadge({
@@ -114,6 +117,7 @@ type Props = {
 export function QueuePartRow({ row, position }: Props) {
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
+  const navigate = useNavigate()
   const { item, status } = row
 
   const isComplete = row.progressEntries.some((p) => p.stage === 'complete')
@@ -174,16 +178,32 @@ export function QueuePartRow({ row, position }: Props) {
     })
   }, [item.outputPath])
 
+  const handleSendToRvc = useCallback(() => {
+    if (!item.outputPath) return
+    dispatch(enqueueLocalPaths([item.outputPath]))
+    toast.success(t('rvc.handoff.sentFileToWorkbench'))
+    navigate('/rvc-workbench')
+  }, [dispatch, item.outputPath, navigate, t])
+
   // Actually-used quality (resolved by the backend; may differ from the
   // request via fallback): a muted pill left of the status badge.
   const qualityBadge = (() => {
     const vq = item.resolvedVideoQuality
-    if (vq == null) return null
     const audio =
       item.resolvedAudioQuality != null
         ? (AUDIO_QUALITIES_MAP[item.resolvedAudioQuality] ??
           String(item.resolvedAudioQuality))
         : null
+    if (vq == null && audio == null) return null
+    if (vq === 0 && audio != null) {
+      return (
+        <span className="bg-muted text-muted-foreground inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums">
+          <AudioLines className="size-3 shrink-0" aria-hidden />
+          {audio}
+        </span>
+      )
+    }
+    if (vq == null) return null
     return (
       <span className="bg-muted text-muted-foreground inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums">
         {/* Same tier icons as the search page pills (Clapperboard =
@@ -206,6 +226,22 @@ export function QueuePartRow({ row, position }: Props) {
         data-testid="part-download-complete"
         className="flex shrink-0 items-center gap-0.5"
       >
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <IconButton
+              variant="ghost"
+              size="xs"
+              onClick={handleSendToRvc}
+              aria-label={t('rvc.handoff.importToWorkbench')}
+              className="text-brand-strong hover:text-brand-strong"
+            >
+              <AudioLines className="size-3.5" />
+            </IconButton>
+          </TooltipTrigger>
+          <TooltipContent side="top" arrow>
+            {t('rvc.handoff.importToWorkbench')}
+          </TooltipContent>
+        </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
             <IconButton

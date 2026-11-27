@@ -544,6 +544,7 @@ mod tests {
             subtitle: None,
             ep_id: None,
             output_dir: None,
+            audio_only: false,
         };
 
         // Known duration is carried into the entry.

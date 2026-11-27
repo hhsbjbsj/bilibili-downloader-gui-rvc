@@ -106,12 +106,14 @@
       "gif": "Ir al generador de GIF/WebM",
       "goBack": "Ir a la página anterior",
       "goForward": "Ir a la página siguiente",
-      "videoSearch": "Buscar vídeos"
+      "videoSearch": "Buscar vídeos",
+      "rvcWorkbench": "Ir al estudio de audio RVC"
     },
     "audio": "Audio",
     "resolution": "Resolución",
     "rotation": "Rotación",
-    "gif": "GIF / WebM"
+    "gif": "GIF / WebM",
+    "rvcWorkbench": "Estudio de Audio RVC"
   },
   "trim": {
     "title": "Recortar vídeo",
@@ -1066,6 +1068,186 @@
       "same_path": "La ruta de salida debe diferir de la entrada",
       "invalid_height": "Altura no válida (debe ser un número par entre 120 y 4320)",
       "ffmpeg_failed": "ffmpeg no pudo convertir la resolución"
+    }
+  },
+  "rvc": {
+    "title": "Audio Material Workbench",
+    "description": "Batch import Bilibili audio tracks and local media for RVC voice training, standardize audio specs, and concatenate into a single WAV file in exact order.",
+    "source": {
+      "localVideo": "Local Video",
+      "localAudio": "Local Audio"
+    },
+    "import": {
+      "title": "Import Materials",
+      "addFiles": "Add Local Files",
+      "addFolder": "Import Folder",
+      "biliPlaceholder": "Paste Bilibili URLs, BV/AV IDs, b23.tv short links, multi-part videos, collections/series, or uploader space URLs (one per line)...",
+      "parseBili": "Parse Bilibili Links",
+      "expandCollection": "Auto-expand video collection"
+    },
+    "biliDialog": {
+      "title": "Select Bilibili Materials to Queue",
+      "summary": "Parsed {{count}} items ({{duplicates}} duplicates skipped). Standalone DASH audio tracks are downloaded first.",
+      "parseErrors": "{{count}} input(s) failed to parse:",
+      "addSelected": "Add to Queue ({{count}})"
+    },
+    "queue": {
+      "title": "Material Queue",
+      "selectAll": "Select All",
+      "deselectAll": "Deselect All",
+      "sortBy": "Sort",
+      "sortNatural": "Natural Order",
+      "sortNaturalTip": "Natural numeric order (e.g. Ep 1, Ep 2, Ep 3, Ep 10)",
+      "sortName": "By Name",
+      "sortOriginal": "Original Order",
+      "retryFailed": "Retry Failed ({{count}})",
+      "deleteSelected": "Delete Selected",
+      "clearAll": "Clear Queue",
+      "dragHandle": "Drag to reorder",
+      "toggleSelect": "Toggle selection",
+      "track": "Track",
+      "preview": "Preview Audio",
+      "retryItem": "Retry item",
+      "removeItem": "Remove item",
+      "emptyTitle": "Drop local audio/video files or folders here, or paste Bilibili links",
+      "emptyDesc": "Supports mixing MP4/MKV/AVI/MOV/FLV/WEBM videos with WAV/MP3/M4A/AAC/FLAC/OGG/OPUS audio and Bilibili links. Final merge order matches queue order."
+    },
+    "section": {
+      "mode": "Processing Mode",
+      "audioSpec": "Audio Standardization",
+      "output": "Output & Task Config"
+    },
+    "mode": {
+      "oneClickFull": "One-Click Download, Extract, Convert & Merge",
+      "oneClickFullDesc": "Full pipeline: audio-only download → normalize → concat WAV",
+      "mergeExisting": "Merge Local & Downloaded Materials",
+      "mergeExistingDesc": "Standardize and concatenate existing files into one long WAV",
+      "extractLocalAudio": "Batch Extract Local Video Audio",
+      "extractLocalAudioDesc": "Lossless stream-copy priority without unnecessary re-encoding",
+      "downloadAudioOnly": "Download Original Bilibili Audio Only",
+      "downloadAudioOnlyDesc": "Directly downloads standalone DASH audio tracks"
+    },
+    "spec": {
+      "presetsLabel": "RVC Training Presets",
+      "presetHint": "Match your target RVC model sample rate. Upsampling standardizes input format only and does not enhance original audio quality.",
+      "sampleRate": "Sample Rate",
+      "custom": "Custom",
+      "channels": "Channels",
+      "mono": "Mono",
+      "stereo": "Stereo",
+      "encoding": "PCM Encoding",
+      "interClipSilence": "Silence Between Clips (ms)",
+      "noSilence": "None (default)",
+      "optionalDsp": "Optional Audio Processing (all off by default)",
+      "dspWarning": "All voice-altering filters are disabled by default to preserve original vocal characteristics.",
+      "normalizeLoudness": "Loudness Normalization (EBU R128)",
+      "denoise": "Light Spectral Denoise",
+      "removeSilence": "Remove Silence",
+      "fadeInOut": "Short Fade In/Out"
+    },
+    "output": {
+      "folder": "Output Directory",
+      "folderPlaceholder": "Choose an output folder...",
+      "filename": "Merged Output Filename",
+      "retentionTitle": "Intermediate File Retention",
+      "keepOriginalDownloads": "Keep downloaded raw audio files",
+      "keepNormalizedWavs": "Keep individual normalized WAVs",
+      "keepOnlyMerged": "Keep only final merged WAV",
+      "localSafeNote": "Safety guarantee: user-imported local files are never deleted.",
+      "manifestFormat": "Export Timeline Manifest",
+      "manifestNone": "None",
+      "downloadConcurrency": "Download Concurrency",
+      "convertConcurrency": "Convert Concurrency"
+    },
+    "disk": {
+      "available": "Available Disk Space",
+      "estimatedNeed": "Estimated Space Required",
+      "insufficient": "Insufficient disk space. Free up space or pick another drive.",
+      "rf64Notice": "Estimated WAV exceeds 4 GB; RF64 WAV will be used automatically."
+    },
+    "status": {
+      "pending": "Pending",
+      "parsing": "Parsing",
+      "downloading": "Downloading",
+      "converting": "Converting",
+      "merging": "Merging",
+      "completed": "Completed",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "preparing": "Preparing pipeline..."
+    },
+    "footer": {
+      "ready": "Ready to process",
+      "estimatedDuration": "Est. Duration"
+    },
+    "actions": {
+      "start": "Start Processing",
+      "cancel": "Cancel",
+      "logs": "Logs",
+      "openOutputDir": "Open Output Folder"
+    },
+    "preview": {
+      "nowPlaying": "Previewing",
+      "preparing": "Preparing audio preview...",
+      "close": "Close preview"
+    },
+    "verify": {
+      "summary": "Verified: {{duration}} · {{sampleRate}} Hz · {{channels}} · {{size}}"
+    },
+    "recovery": {
+      "banner": "Interrupted workbench task detected from a previous session.",
+      "resume": "Resume Task",
+      "dismiss": "Dismiss"
+    },
+    "failureDialog": {
+      "title": "Some Materials Failed Before Merge",
+      "description": "{{failed}} item(s) failed and {{succeeded}} item(s) succeeded. Failed items are never silently omitted — choose how to proceed:",
+      "retryFailed": "Retry Failed Items",
+      "skipAndMerge": "Skip Failed & Merge",
+      "cancelMerge": "Cancel Merge"
+    },
+    "logs": {
+      "title": "Workbench Execution Logs",
+      "description": "Live pipeline logs (cookies and credentials are never logged).",
+      "empty": "No log entries yet",
+      "copy": "Copy Logs",
+      "clear": "Clear"
+    },
+    "error": {
+      "noAudioTrack": "No audio track detected in file"
+    },
+    "toast": {
+      "localAdded": "Imported {{count}} local material(s)",
+      "biliAdded": "Added {{count}} Bilibili material(s) to queue",
+      "duplicatesSkipped": "Skipped {{count}} duplicate item(s)",
+      "noAudioDetected": "{{count}} file(s) had no audio track and were unchecked",
+      "folderEmpty": "No supported media files found in the selected folder",
+      "emptyBiliInput": "Please paste at least one Bilibili link or BV ID",
+      "previewNeedsDownload": "Download this online material first to preview it",
+      "chooseOutputDirFirst": "Please select an output directory first",
+      "noSelectedItems": "Please select at least one material",
+      "awaitingDecision": "{{count}} item(s) failed — confirm how to proceed before merging",
+      "completed": "Audio processing and output verification completed",
+      "cancelled": "Task cancelled and child processes cleaned up",
+      "allFailed": "All selected items failed — inspect logs for details",
+      "mergeCancelled": "Merge cancelled; queue items preserved",
+      "cancelling": "Cancelling task and terminating FFmpeg processes...",
+      "logsCopied": "Logs copied to clipboard"
+    },
+    "handoff": {
+      "downloadType": "Tipo de descarga",
+      "modeVideo": "Video (MP4)",
+      "modeAudioOnly": "Solo audio (M4A)",
+      "audioOnlySkipped": "Modo solo audio",
+      "autoImportLabel": "Taller de audio",
+      "autoImportOn": "Importar al finalizar",
+      "autoImportOff": "Importación manual",
+      "autoImportShort": "Importar descargas completadas",
+      "sendToWorkbench": "Enviar al taller",
+      "sentToWorkbench": "Se enviaron {{count}} elemento(s) al taller de audio",
+      "sentFileToWorkbench": "Importado al taller de audio",
+      "importToWorkbench": "Importar al taller de audio",
+      "importAllToWorkbench": "Importar todos los completados ({{count}})"
     }
   }
 }

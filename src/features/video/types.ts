@@ -100,6 +100,7 @@ export type Input = {
     videoQuality: string | null
     audioQuality: string | null
     subtitle: SubtitleConfig | null
+    audioOnly?: boolean
   }
   /**
    * Batch-settings output directory override for the NEXT enqueue (null

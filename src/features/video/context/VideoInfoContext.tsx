@@ -489,6 +489,7 @@ export function VideoInfoProvider({ children }: VideoInfoProviderProps) {
         pi.subtitleExplicit || !batch.subtitle ? pi.subtitle : batch.subtitle
       const effSubtitles =
         pi.subtitleExplicit || !batch.subtitle ? pi.subtitles : pi.subtitles
+      const audioOnly = Boolean(batch.audioOnly)
       parts.push({
         partIndex: idx + 1,
         cid: pi.cid,
@@ -497,7 +498,9 @@ export function VideoInfoProvider({ children }: VideoInfoProviderProps) {
         // Snapshot the stage divisor now (issue #446): reading the lazy
         // quality shape later would break the progress denominator of a
         // background download whose part inputs no longer exist.
-        expectedStages: stageExpectations(pi),
+        expectedStages: audioOnly
+          ? { audioStage: true, mergeStage: false }
+          : stageExpectations(pi),
         payload: {
           videoId,
           cid: pi.cid,
@@ -510,6 +513,7 @@ export function VideoInfoProvider({ children }: VideoInfoProviderProps) {
           epId: video.parts[idx]?.epId ?? null,
           // Batch-settings temporary override; null keeps settings.
           outputDir: input.outputDirOverride ?? null,
+          ...(audioOnly ? { audioOnly: true } : {}),
           subtitle: (() => {
             // Match by exact or ai-stripped code, then sort by the
             // user's priority order (selectedLans index) with manual

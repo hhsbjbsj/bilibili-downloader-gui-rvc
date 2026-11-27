@@ -17,7 +17,12 @@ describe('inputSlice', () => {
     url: '',
     partInputs: [],
     pendingDownload: null,
-    batchSettings: { videoQuality: null, audioQuality: null, subtitle: null },
+    batchSettings: {
+      videoQuality: null,
+      audioQuality: null,
+      subtitle: null,
+      audioOnly: false,
+    },
     outputDirOverride: null,
   }
 

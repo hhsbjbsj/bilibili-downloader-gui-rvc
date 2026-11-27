@@ -106,12 +106,14 @@
       "gif": "前往 GIF/WebM 生成页面",
       "goBack": "返回上一页",
       "goForward": "前进到下一页",
-      "videoSearch": "搜索视频"
+      "videoSearch": "搜索视频",
+      "rvcWorkbench": "前往 RVC 音频素材工作台"
     },
     "audio": "音频提取",
     "resolution": "分辨率转换",
     "rotation": "旋转视频",
-    "gif": "GIF / WebM"
+    "gif": "GIF / WebM",
+    "rvcWorkbench": "音频素材工作台"
   },
   "trim": {
     "title": "裁剪视频",
@@ -1066,6 +1068,186 @@
       "same_path": "输出路径必须与输入不同",
       "invalid_height": "无效高度（必须是 120-4320 之间的偶数）",
       "ffmpeg_failed": "ffmpeg 转换分辨率失败"
+    }
+  },
+  "rvc": {
+    "title": "音频素材工作台",
+    "description": "为 RVC 声音模型训练批量导入 B 站音轨与本地音视频，统一音频规格并按顺序无损拼接为完整 WAV 文件。",
+    "source": {
+      "localVideo": "本地视频",
+      "localAudio": "本地音频"
+    },
+    "import": {
+      "title": "导入素材",
+      "addFiles": "选择本地文件",
+      "addFolder": "导入文件夹",
+      "biliPlaceholder": "粘贴 B 站链接、BV/AV 号、b23.tv 短链、多 P 视频、合集/系列或 UP 主空间链接（每行一个）...",
+      "parseBili": "解析 B 站链接",
+      "expandCollection": "自动展开视频所属合集"
+    },
+    "biliDialog": {
+      "title": "选择要加入队列的 B 站素材",
+      "summary": "共解析出 {{count}} 项素材（已自动去重 {{duplicates}} 项重复链接）。优先直接下载独立音轨。",
+      "parseErrors": "有 {{count}} 条输入解析失败：",
+      "addSelected": "加入队列 ({{count}})"
+    },
+    "queue": {
+      "title": "素材队列",
+      "selectAll": "全选",
+      "deselectAll": "取消全选",
+      "sortBy": "排序",
+      "sortNatural": "自然数字排序",
+      "sortNaturalTip": "按自然数字顺序排列，例如 第1期、第2期、第3期、第10期",
+      "sortName": "按名称",
+      "sortOriginal": "原视频顺序",
+      "retryFailed": "重试失败 ({{count}})",
+      "deleteSelected": "批量删除",
+      "clearAll": "清空队列",
+      "dragHandle": "拖拽调整顺序",
+      "toggleSelect": "勾选素材",
+      "track": "音轨",
+      "preview": "试听音频",
+      "retryItem": "重试此项",
+      "removeItem": "移除此项",
+      "emptyTitle": "拖拽本地音视频或文件夹到此处，或粘贴 B 站链接",
+      "emptyDesc": "支持 MP4 / MKV / AVI / MOV / FLV / WEBM 视频与 WAV / MP3 / M4A / AAC / FLAC / OGG / OPUS 音频混合排队；合并顺序与队列顺序完全一致。"
+    },
+    "section": {
+      "mode": "处理模式",
+      "audioSpec": "音频规格统一",
+      "output": "输出与任务配置"
+    },
+    "mode": {
+      "oneClickFull": "一键下载、提取、转换并合并（推荐）",
+      "oneClickFullDesc": "完整自动化流程：下载独立音轨 → 规格统一 → 按序拼接 WAV",
+      "mergeExisting": "合并本地及已下载素材",
+      "mergeExistingDesc": "将队列中已有本地音视频统一规格并合并为单个长 WAV",
+      "extractLocalAudio": "批量提取本地视频音频",
+      "extractLocalAudioDesc": "优先无损直出原音轨，避免不必要的有损重编码",
+      "downloadAudioOnly": "仅下载 B 站原始音频",
+      "downloadAudioOnlyDesc": "优先直接下载 DASH 独立音轨，节省流量与磁盘空间"
+    },
+    "spec": {
+      "presetsLabel": "RVC 训练预设",
+      "presetHint": "采样率应与 RVC 目标模型配置一致；升采样仅用于统一模型输入规格，不会提升原始录音音质。",
+      "sampleRate": "采样率",
+      "custom": "自定义",
+      "channels": "声道数",
+      "mono": "单声道",
+      "stereo": "立体声",
+      "encoding": "编码格式",
+      "interClipSilence": "素材间插入静音 (ms)",
+      "noSilence": "不插静音（默认）",
+      "optionalDsp": "可选音频处理（默认全部关闭）",
+      "dspWarning": "默认关闭所有可能改变人声动态与音色特征的处理算法，仅在确实需要时手动开启。",
+      "normalizeLoudness": "音量标准化 (EBU R128)",
+      "denoise": "轻度频域降噪",
+      "removeSilence": "静音片段删除",
+      "fadeInOut": "首尾短淡入淡出"
+    },
+    "output": {
+      "folder": "输出保存目录",
+      "folderPlaceholder": "请选择输出目录...",
+      "filename": "合并输出文件名",
+      "retentionTitle": "中间文件保留策略",
+      "keepOriginalDownloads": "保留下载的原始音轨文件",
+      "keepNormalizedWavs": "保留规格统一后的独立 WAV",
+      "keepOnlyMerged": "仅保留最终合并文件",
+      "localSafeNote": "安全保障：用户导入的本地原始文件永远不会被自动删除。",
+      "manifestFormat": "导出时间轴清单",
+      "manifestNone": "不导出",
+      "downloadConcurrency": "并发下载数",
+      "convertConcurrency": "并发转换数"
+    },
+    "disk": {
+      "available": "磁盘可用空间",
+      "estimatedNeed": "预计所需空间",
+      "insufficient": "磁盘剩余空间不足，请清理磁盘或更换输出目录。",
+      "rf64Notice": "预计 WAV 文件超过 4 GB，将自动使用 RF64 WAV 格式避免标准头溢出。"
+    },
+    "status": {
+      "pending": "等待中",
+      "parsing": "解析中",
+      "downloading": "下载中",
+      "converting": "转换中",
+      "merging": "合并中",
+      "completed": "已完成",
+      "failed": "失败",
+      "cancelled": "已取消",
+      "preparing": "正在准备任务..."
+    },
+    "footer": {
+      "ready": "就绪，等待开始处理",
+      "estimatedDuration": "预计输出时长"
+    },
+    "actions": {
+      "start": "开始处理",
+      "cancel": "取消任务",
+      "logs": "运行日志",
+      "openOutputDir": "打开输出目录"
+    },
+    "preview": {
+      "nowPlaying": "正在试听",
+      "preparing": "正在准备音频试听...",
+      "close": "关闭试听"
+    },
+    "verify": {
+      "summary": "校验通过：实际时长 {{duration}} · {{sampleRate}} Hz · {{channels}} · {{size}}"
+    },
+    "recovery": {
+      "banner": "检测到上次任务因异常退出而中断，已恢复队列与已完成进度。",
+      "resume": "继续处理",
+      "dismiss": "忽略"
+    },
+    "failureDialog": {
+      "title": "部分素材处理失败，合并前请确认",
+      "description": "共有 {{failed}} 个素材失败，{{succeeded}} 个素材已准备就绪。系统不会静默遗漏失败项，请选择处理方式：",
+      "retryFailed": "重试失败素材",
+      "skipAndMerge": "跳过失败项并合并",
+      "cancelMerge": "取消合并"
+    },
+    "logs": {
+      "title": "工作台运行日志",
+      "description": "实时记录下载、提取、转换与合并过程（不包含任何 Cookie 或登录凭据）。",
+      "empty": "暂无日志记录",
+      "copy": "复制日志",
+      "clear": "清空"
+    },
+    "error": {
+      "noAudioTrack": "未检测到音轨（纯视频/无声文件）"
+    },
+    "toast": {
+      "localAdded": "已导入 {{count}} 个本地素材",
+      "biliAdded": "已添加 {{count}} 个 B 站素材到队列",
+      "duplicatesSkipped": "已自动跳过 {{count}} 个重复素材",
+      "noAudioDetected": "有 {{count}} 个文件未检测到音轨，已标红提示并取消勾选",
+      "folderEmpty": "所选文件夹中未找到受支持的音视频文件",
+      "emptyBiliInput": "请先输入 B 站链接或 BV 号",
+      "previewNeedsDownload": "该在线素材尚未下载，下载完成后即可试听",
+      "chooseOutputDirFirst": "请先选择输出保存目录",
+      "noSelectedItems": "请至少勾选一个素材",
+      "awaitingDecision": "有 {{count}} 个素材失败，请在弹窗中确认后续合并方式",
+      "completed": "音频素材处理与校验全部完成",
+      "cancelled": "任务已取消，后台进程已清理",
+      "allFailed": "所有选定素材均处理失败，请查看错误日志",
+      "mergeCancelled": "已取消合并，队列素材已保留",
+      "cancelling": "正在取消任务并清理子进程...",
+      "logsCopied": "运行日志已复制到剪贴板"
+    },
+    "handoff": {
+      "downloadType": "下载内容",
+      "modeVideo": "视频 (MP4)",
+      "modeAudioOnly": "仅音频 (M4A)",
+      "audioOnlySkipped": "仅音频模式",
+      "autoImportLabel": "音频素材工作台",
+      "autoImportOn": "下载完自动导入",
+      "autoImportOff": "不自动导入",
+      "autoImportShort": "自动接收下载完成文件",
+      "sendToWorkbench": "发送到工作台",
+      "sentToWorkbench": "已发送 {{count}} 项到音频素材工作台",
+      "sentFileToWorkbench": "已导入到音频素材工作台",
+      "importToWorkbench": "导入到音频素材工作台",
+      "importAllToWorkbench": "全部已完成导入工作台 ({{count}})"
     }
   }
 }

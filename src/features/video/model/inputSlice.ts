@@ -50,7 +50,12 @@ export const defaultSubtitleConfig: SubtitleConfig = {
 const initialState: Input = {
   url: '',
   partInputs: [],
-  batchSettings: { videoQuality: null, audioQuality: null, subtitle: null },
+  batchSettings: {
+    videoQuality: null,
+    audioQuality: null,
+    subtitle: null,
+    audioOnly: false,
+  },
   pendingDownload: null,
   outputDirOverride: null,
 }
@@ -128,6 +133,7 @@ export const inputSlice = createSlice({
         videoQuality: null,
         audioQuality: null,
         subtitle: null,
+        audioOnly: state.batchSettings.audioOnly ?? false,
       }
     },
     /**
@@ -180,6 +186,7 @@ export const inputSlice = createSlice({
         videoQuality?: string | null
         audioQuality?: string | null
         subtitle?: SubtitleConfig | null
+        audioOnly?: boolean
       }>,
     ) => {
       const b = state.batchSettings
@@ -187,6 +194,7 @@ export const inputSlice = createSlice({
       if (p.videoQuality !== undefined) b.videoQuality = p.videoQuality
       if (p.audioQuality !== undefined) b.audioQuality = p.audioQuality
       if (p.subtitle !== undefined) b.subtitle = p.subtitle
+      if (p.audioOnly !== undefined) b.audioOnly = p.audioOnly
     },
     /**
      * Updates the selection state of a specific part.
@@ -242,6 +250,7 @@ export const inputSlice = createSlice({
         videoQuality: null,
         audioQuality: null,
         subtitle: null,
+        audioOnly: state.batchSettings.audioOnly ?? false,
       }
       state.outputDirOverride = null
     },

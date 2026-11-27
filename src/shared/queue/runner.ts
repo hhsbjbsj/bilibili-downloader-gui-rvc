@@ -137,6 +137,18 @@ export function createQueueRunner(
       dispatch(
         updateQueueStatus({ downloadId: ids.downloadId, status: 'done' }),
       )
+      // Automatically hand off completed files to RVC Audio Material Workbench when enabled.
+      const bridgeState = (
+        getStore().getState() as {
+          rvcBridge?: { autoImportDownloads?: boolean }
+        }
+      ).rvcBridge
+      if (bridgeState?.autoImportDownloads && outputPath) {
+        dispatch({
+          type: 'rvcBridge/enqueueLocalPaths',
+          payload: [outputPath],
+        })
+      }
     } catch (error) {
       handlePartError(item, error)
     }

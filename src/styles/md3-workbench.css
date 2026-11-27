@@ -1,0 +1,78 @@
+/* Material Design 3 tonal surface tokens scoped to the RVC Audio Material Workbench.
+   Compatible with the app's light/dark theme toggle without altering generated preset files. */
+
+.md3-workbench {
+  --md3-surface: color-mix(
+    in oklab,
+    var(--background) 97%,
+    var(--foreground) 3%
+  );
+  --md3-surface-container-low: color-mix(
+    in oklab,
+    var(--card) 98%,
+    var(--primary) 2%
+  );
+  --md3-surface-container: color-mix(
+    in oklab,
+    var(--card) 94%,
+    var(--foreground) 6%
+  );
+  --md3-surface-container-high: color-mix(
+    in oklab,
+    var(--card) 89%,
+    var(--foreground) 11%
+  );
+  --md3-outline-variant: color-mix(in oklab, var(--border) 85%, transparent);
+  --md3-tonal-accent: color-mix(in oklab, var(--brand) 12%, var(--card));
+  --md3-tonal-accent-border: color-mix(
+    in oklab,
+    var(--brand) 30%,
+    var(--border)
+  );
+  --md3-tonal-accent-fg: var(--brand-strong);
+}
+
+.dark .md3-workbench {
+  --md3-surface: color-mix(in oklab, var(--background) 92%, white 8%);
+  --md3-surface-container-low: color-mix(in oklab, var(--card) 95%, white 5%);
+  --md3-surface-container: color-mix(in oklab, var(--card) 88%, white 12%);
+  --md3-surface-container-high: color-mix(in oklab, var(--card) 82%, white 18%);
+  --md3-outline-variant: color-mix(in oklab, var(--border) 95%, transparent);
+  --md3-tonal-accent: color-mix(in oklab, var(--brand) 18%, var(--card));
+  --md3-tonal-accent-border: color-mix(
+    in oklab,
+    var(--brand) 42%,
+    var(--border)
+  );
+  --md3-tonal-accent-fg: var(--brand);
+}
+
+.md3-card {
+  background-color: var(--md3-surface-container-low);
+  border: 1px solid var(--md3-outline-variant);
+  border-radius: 1.25rem;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.md3-card-elevated {
+  background-color: var(--md3-surface-container);
+  border: 1px solid var(--md3-outline-variant);
+  border-radius: 1.25rem;
+}
+
+.md3-chip {
+  border-radius: 9999px;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease;
+}
+
+.md3-chip-active {
+  background-color: var(--md3-tonal-accent);
+  border-color: var(--md3-tonal-accent-border);
+  color: var(--md3-tonal-accent-fg);
+}

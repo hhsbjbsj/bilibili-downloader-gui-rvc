@@ -1,4 +1,5 @@
 import { useAppDispatch, useSelector } from '@/app/store'
+import { enqueueLocalPaths } from '@/features/rvc-workbench/model/rvcBridgeSlice'
 import { QueueSection, type SectionKey } from '@/pages/downloads/QueueSection'
 import {
   Tooltip,
@@ -15,9 +16,11 @@ import {
   type QueuePartRow as QueuePartRowModel,
 } from '@/shared/queue'
 import { Button } from '@/shared/ui/button'
-import { Download } from 'lucide-react'
+import { toast } from '@/shared/ui/toast'
+import { AudioLines, Download } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
 
 /**
  * Downloads page content (issue #691): renders the queue's drain state as
@@ -33,8 +36,26 @@ import { useTranslation } from 'react-i18next'
 export function DownloadsContent() {
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
+  const navigate = useNavigate()
   const rows = useSelector(selectQueuePartRows)
   const summary = useSelector(selectQueueSummary)
+
+  const doneOutputPaths = useMemo(
+    () =>
+      rows
+        .filter((r) => r.status === 'done' && Boolean(r.item.outputPath))
+        .map((r) => r.item.outputPath!),
+    [rows],
+  )
+
+  const handleImportAllToWorkbench = () => {
+    if (doneOutputPaths.length === 0) return
+    dispatch(enqueueLocalPaths(doneOutputPaths))
+    toast.success(
+      t('rvc.handoff.sentToWorkbench', { count: doneOutputPaths.length }),
+    )
+    navigate('/rvc-workbench')
+  }
 
   // Section split (verification decision): downloading (incl. the brief
   // cancelling window — still in flight until the backend confirms),
@@ -83,6 +104,19 @@ export function DownloadsContent() {
       bodyScroll
       actions={
         <div className="flex items-center gap-2">
+          {doneOutputPaths.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleImportAllToWorkbench}
+              className="h-7 gap-1.5 rounded-full px-2.5 text-xs"
+            >
+              <AudioLines className="size-3.5" />
+              {t('rvc.handoff.importAllToWorkbench', {
+                count: doneOutputPaths.length,
+              })}
+            </Button>
+          )}
           <TooltipProvider delayDuration={300}>
             <Tooltip>
               <TooltipTrigger asChild>

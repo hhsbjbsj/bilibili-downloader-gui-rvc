@@ -363,6 +363,7 @@ describe('resetVideoView', () => {
       videoQuality: null,
       audioQuality: null,
       subtitle: null,
+      audioOnly: false,
     })
     expect(state.outputDirOverride).toBeNull()
     // pendingDownload owns the next fetch — it does not belong to the
